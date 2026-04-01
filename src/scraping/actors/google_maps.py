@@ -3,7 +3,7 @@ from .base import BaseActor
 
 
 class GoogleMapsActor(BaseActor):
-    actor_id = "apify/google-maps-scraper"
+    actor_id = "compass/crawler-google-places"
 
     def build_queries(self, regions: list[str], business_types: list[str]) -> list[dict]:
         queries = []

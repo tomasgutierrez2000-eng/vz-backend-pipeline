@@ -1,6 +1,7 @@
 import os
 import time
 import logging
+import uuid
 from datetime import datetime
 from typing import Optional
 
@@ -65,14 +66,24 @@ class ScrapingOrchestrator:
                           run_id: str, session: Session) -> tuple[int, int]:
         """Normalize, dedup, and store items. Returns (inserted, merged)."""
         inserted = merged = 0
+        # BUG FIX 1: track both dedupe_key AND google_place_id in-batch.
+        # autoflush=False means deduplicate()'s DB query won't see pending
+        # objects, so two items with the same google_place_id would both get
+        # action="insert" and collide on the UNIQUE constraint at commit time,
+        # rolling back the entire batch.
         seen_dedupe_keys = set()
+        seen_google_place_ids = set()
 
         parsed = actor_instance.parse_results(items)
+        log.info(f"Processing {len(parsed)} parsed records from actor {source}")
         for raw in parsed:
             try:
+                # BUG FIX 3: call actor's normalize_record first to set source
+                # flags (source_google=True etc.) before module-level normalization.
+                raw = actor_instance.normalize_record(raw)
                 normalized = normalize_record(raw)
 
-                # Skip if we've already seen this dedup_key in this batch
+                # Skip duplicates by dedupe_key within this batch
                 dk = normalized.get("dedupe_key")
                 if dk and dk in seen_dedupe_keys:
                     log.debug(f"Skipping duplicate dedupe_key in batch: {dk}")
@@ -80,7 +91,22 @@ class ScrapingOrchestrator:
                 if dk:
                     seen_dedupe_keys.add(dk)
 
+                # Skip duplicates by google_place_id within this batch (FIX 1)
+                gid = normalized.get("google_place_id")
+                if gid and gid in seen_google_place_ids:
+                    log.debug(f"Skipping duplicate google_place_id in batch: {gid}")
+                    continue
+                if gid:
+                    seen_google_place_ids.add(gid)
+
                 existing_id, action = deduplicate(normalized, session)
+                log.debug(f"Record '{normalized.get('name')}': action={action}")
+
+                # BUG FIX 2: pre-generate the UUID so raw_result.business_id
+                # is set correctly. SQLAlchemy's default=gen_uuid is only called
+                # at flush time, so biz.id is None until then; assigning it to
+                # raw_result.business_id after session.add(biz) always stored NULL.
+                biz_id = str(uuid.uuid4()) if action == "insert" else None
 
                 raw_result = RawScrapeResult(
                     scrape_run_id=run_id,
@@ -92,6 +118,7 @@ class ScrapingOrchestrator:
 
                 if action == "insert":
                     biz = Business(
+                        id=biz_id,
                         name=normalized.get("name", ""),
                         name_normalized=normalized.get("name_normalized"),
                         dedupe_key=normalized.get("dedupe_key"),
@@ -128,7 +155,7 @@ class ScrapingOrchestrator:
                         raw_data=raw.get("raw", {}),
                     )
                     session.add(biz)
-                    raw_result.business_id = biz.id
+                    raw_result.business_id = biz_id  # now correctly set (not None)
                     inserted += 1
 
                 elif action == "merge" and existing_id:
@@ -141,10 +168,19 @@ class ScrapingOrchestrator:
                 session.add(raw_result)
 
             except Exception as e:
-                log.error(f"Failed to process record: {e}")
+                log.error(f"Failed to process record '{raw.get('name', '?')}': {e}", exc_info=True)
                 continue
 
-        session.commit()
+        # BUG FIX 4: catch commit errors and rollback so the session remains
+        # usable for subsequent query batches in run_scrape.
+        try:
+            session.commit()
+            log.info(f"Batch committed: {inserted} inserted, {merged} merged")
+        except Exception as e:
+            log.error(f"Batch commit failed, rolling back: {e}", exc_info=True)
+            session.rollback()
+            inserted = merged = 0
+
         return inserted, merged
 
     def run_scrape(self, actor_class, regions: list[str], business_types: list[str]) -> dict:
