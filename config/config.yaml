@@ -1,0 +1,150 @@
+regions:
+  caracas:
+    name: "Caracas"
+    cities: ["Caracas", "Altamira", "Las Mercedes", "Chacao", "El Hatillo", "Los Palos Grandes"]
+    priority: true
+  margarita:
+    name: "Isla de Margarita"
+    cities: ["Porlamar", "Pampatar", "Juan Griego", "La Asuncion", "Playa El Agua", "Playa Parguito"]
+    priority: true
+  losroques:
+    name: "Los Roques"
+    cities: ["Gran Roque", "Los Roques", "Madrisqui", "Francisqui", "Crasqui"]
+    priority: true
+  canaima:
+    name: "Canaima & Gran Sabana"
+    cities: ["Canaima", "Santa Elena de Uairen", "Kavac", "Gran Sabana"]
+    priority: true
+  merida:
+    name: "Mérida & Los Andes"
+    cities: ["Mérida", "Mucuchíes", "Apartaderos", "Tabay", "Jají", "Los Nevados"]
+    priority: true
+  choroni:
+    name: "Choroní & Henri Pittier"
+    cities: ["Choroní", "Puerto Colombia", "Cata", "Cuyagua", "Maracay"]
+    priority: true
+  morrocoy:
+    name: "Morrocoy"
+    cities: ["Tucacas", "Chichiriviche", "Morrocoy", "Cayo Sombrero"]
+    priority: true
+  falcon:
+    name: "Falcón & Paraguaná"
+    cities: ["Coro", "Punto Fijo", "Adicora", "Médanos de Coro"]
+    priority: false
+  orinoco:
+    name: "Orinoco Delta"
+    cities: ["Tucupita", "Delta del Orinoco"]
+    priority: false
+  amazon:
+    name: "Amazonas"
+    cities: ["Puerto Ayacucho", "Autana"]
+    priority: false
+
+business_types:
+  - hotel
+  - posada
+  - hospedaje
+  - alojamiento
+  - "casa vacacional"
+  - tours
+  - restaurante
+  - transfer
+
+instagram_hashtags:
+  - "#posadavenezuela"
+  - "#turismovenezuela"
+  - "#losroques"
+  - "#islamargarita"
+  - "#canaima"
+  - "#meridavenezuela"
+  - "#choroni"
+  - "#morrocoy"
+  - "#venezuelatravel"
+  - "#hospedajevenezuela"
+  - "#playasdevenezuela"
+  - "#saltoangel"
+  - "#granroque"
+  - "#posadasenvenezuela"
+  - "#turismovenezolano"
+
+scoring:
+  signals:
+    - name: "Verified WhatsApp"
+      field: "whatsapp_verified"
+      condition: "equals"
+      value: true
+      points: 25
+    - name: "Active Instagram (30 days)"
+      field: "ig_last_post_at"
+      condition: "newer_than_days"
+      value: 30
+      points: 15
+    - name: "Has website"
+      field: "website"
+      condition: "not_null"
+      points: 15
+    - name: "10+ Google reviews"
+      field: "google_review_count"
+      condition: "gte"
+      value: 10
+      points: 10
+    - name: "4.0+ Google rating"
+      field: "google_rating"
+      condition: "gte"
+      value: 4.0
+      points: 10
+    - name: "Complete location"
+      field: "latitude"
+      condition: "not_null"
+      points: 10
+    - name: "Has email"
+      field: "email"
+      condition: "not_null"
+      points: 10
+    - name: "Listed on Booking/TripAdvisor"
+      field: "source_bookingcom"
+      condition: "any_true"
+      alt_field: "source_tripadvisor"
+      points: 5
+    - name: "1K+ Instagram followers"
+      field: "ig_followers"
+      condition: "gte"
+      value: 1000
+      points: 5
+    - name: "Priority region"
+      field: "region"
+      condition: "in_list"
+      value: ["losroques", "merida", "margarita", "canaima", "caracas"]
+      points: 10
+    - name: "Recent activity (90 days)"
+      field: "updated_at"
+      condition: "newer_than_days"
+      value: 90
+      points: 5
+  tiers:
+    A: { min: 70, max: 100 }
+    B: { min: 40, max: 69 }
+    C: { min: 0, max: 39 }
+
+outreach_sequence:
+  name: "founding_partner_v1"
+  steps:
+    - { day_offset: 1, channel: "whatsapp", touchpoint: "initial_outreach", variant: "whatsapp_message" }
+    - { day_offset: 3, channel: "instagram_dm", touchpoint: "social_touch", variant: "instagram_dm" }
+    - { day_offset: 5, channel: "email", touchpoint: "formal_intro", variant: "email" }
+    - { day_offset: 8, channel: "whatsapp", touchpoint: "value_add", variant: "whatsapp_followup_1" }
+    - { day_offset: 12, channel: "email", touchpoint: "social_proof", variant: "whatsapp_followup_2" }
+    - { day_offset: 16, channel: "whatsapp", touchpoint: "final_nudge", variant: "whatsapp_followup_1" }
+    - { day_offset: 21, channel: "email", touchpoint: "sequence_close", variant: "email" }
+
+apify:
+  max_concurrent_actors: 1
+  poll_interval_seconds: 30
+  max_retries: 2
+  actors:
+    google_maps: "apify/google-maps-scraper"
+    tripadvisor: "maxcopell/tripadvisor"
+    booking: "dtrungtin/booking-scraper"
+    instagram_hashtag: "apify/instagram-hashtag-scraper"
+    whatsapp_checker: "watools/whatsapp-profile-checker"
+    instagram_profile: "apify/instagram-profile-scraper"

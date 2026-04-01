@@ -1,0 +1,85 @@
+founding_partner_terms:
+  summary: "Los socios fundadores obtienen condiciones preferenciales permanentes por unirse en la fase de lanzamiento."
+  details:
+    - "Visibilidad gratuita durante el primer año completo"
+    - "Badge 'Socio Fundador' permanente en el perfil"
+    - "Comisión reducida del 8% (vs 12% estándar) de forma permanente"
+    - "Acceso prioritario a nuevas funcionalidades"
+    - "Webinars de capacitación exclusivos"
+    - "Soporte dedicado por WhatsApp"
+  deadline: "Los primeros 100 socios fundadores obtienen estas condiciones"
+
+commission_tiers:
+  summary: "Estructura de comisiones según tipo de transacción"
+  details:
+    - "Reservas de alojamiento: 8% (fundadores) / 12% (estándar)"
+    - "Tours y experiencias: 10% (fundadores) / 15% (estándar)"
+    - "Traslados: 8% (fundadores) / 12% (estándar)"
+    - "La comisión se descuenta del pago al momento del cobro"
+    - "No hay comisión por consultas o reservas no confirmadas"
+
+payout_methods:
+  summary: "Métodos de pago disponibles para negocios venezolanos"
+  details:
+    - "Transferencia USDT/USDC a wallet (sin comisión de red)"
+    - "Zelle a cuenta bancaria estadounidense"
+    - "Transferencia bancaria internacional (SWIFT)"
+    - "Efectivo USD coordinado localmente (disponible en ciudades principales)"
+  note: "Dada la situación bancaria venezolana, priorizamos métodos en USD fuera del sistema bancario local"
+
+payout_schedule:
+  summary: "Cuándo y cómo se procesan los pagos"
+  details:
+    - "Pagos procesados cada 15 días (1 y 15 de cada mes)"
+    - "Mínimo de pago: $50 USD"
+    - "El pago se libera 48h después del check-out confirmado"
+    - "Reporte detallado de comisiones disponible en el dashboard"
+
+onboarding_process:
+  summary: "Proceso para unirse a la plataforma"
+  steps:
+    - "1. Videollamada de 20 minutos para conocer el negocio"
+    - "2. Envío de información básica: fotos, descripción, tarifas"
+    - "3. Revisión y publicación del perfil (48-72 horas)"
+    - "4. Capacitación en el dashboard de gestión"
+    - "5. ¡Listo para recibir reservas!"
+  documents_needed:
+    - "RIF o documento de identidad del propietario"
+    - "Fotos del establecimiento (mínimo 10)"
+    - "Tarifas y disponibilidad"
+
+platform_features:
+  summary: "Funcionalidades principales de la plataforma"
+  details:
+    - "Perfil completo con fotos, descripción, mapa y reviews"
+    - "Sistema de reservas con pago internacional integrado"
+    - "Dashboard de gestión de reservas y pagos"
+    - "Chat directo con huéspedes"
+    - "Reportes de visitas, conversiones y ingresos"
+    - "App móvil para gestión en tiempo real"
+    - "Integración con WhatsApp Business"
+
+competitive_comparison:
+  summary: "Diferencias con otras plataformas"
+  details:
+    - "A diferencia de Booking.com: comisiones más bajas y pagos en USD"
+    - "A diferencia de Airbnb: enfoque específico en turismo venezolano con soporte local"
+    - "A diferencia de TripAdvisor: plataforma transaccional, no solo directorio"
+    - "Única plataforma con soporte en español venezolano y pagos crypto"
+
+privacy_security:
+  summary: "Cómo manejamos los datos de negocios y huéspedes"
+  details:
+    - "Datos almacenados en servidores seguros con encriptación"
+    - "No compartimos información con terceros sin consentimiento"
+    - "Cumplimos con GDPR para viajeros europeos"
+    - "Política de privacidad disponible en la plataforma"
+
+ofac_explanation:
+  summary: "Explicación sobre cumplimiento OFAC para negocios venezolanos"
+  details:
+    - "OFAC (Office of Foreign Assets Control) regula transacciones internacionales"
+    - "Realizamos verificación básica de cumplimiento para todos los socios"
+    - "El proceso es estándar y no afecta a la gran mayoría de negocios turísticos"
+    - "Si tienes preguntas específicas, lo coordinamos en videollamada con nuestro equipo legal"
+  note: "Escalar a humano si hay preguntas detalladas sobre sanciones específicas"

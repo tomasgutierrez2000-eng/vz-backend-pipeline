@@ -1,0 +1,20 @@
+{
+  "regions": {
+    "caracas": {"name": "Caracas", "lat_min": 10.3, "lat_max": 10.6, "lon_min": -67.1, "lon_max": -66.7},
+    "margarita": {"name": "Isla de Margarita", "lat_min": 10.8, "lat_max": 11.2, "lon_min": -64.4, "lon_max": -63.8},
+    "losroques": {"name": "Los Roques", "lat_min": 11.7, "lat_max": 11.95, "lon_min": -67.0, "lon_max": -66.5},
+    "canaima": {"name": "Canaima & Gran Sabana", "lat_min": 5.5, "lat_max": 6.5, "lon_min": -63.0, "lon_max": -61.0},
+    "merida": {"name": "Mérida & Los Andes", "lat_min": 7.8, "lat_max": 9.0, "lon_min": -72.5, "lon_max": -70.5},
+    "choroni": {"name": "Choroní & Henri Pittier", "lat_min": 10.2, "lat_max": 10.6, "lon_min": -67.8, "lon_max": -67.4},
+    "morrocoy": {"name": "Morrocoy", "lat_min": 10.7, "lat_max": 11.2, "lon_min": -68.4, "lon_max": -68.0},
+    "falcon": {"name": "Falcón & Paraguaná", "lat_min": 11.2, "lat_max": 12.2, "lon_min": -70.5, "lon_max": -69.5},
+    "orinoco": {"name": "Orinoco Delta", "lat_min": 8.5, "lat_max": 10.0, "lon_min": -62.5, "lon_max": -60.0},
+    "amazon": {"name": "Amazonas", "lat_min": 2.0, "lat_max": 5.5, "lon_min": -68.0, "lon_max": -63.5}
+  },
+  "venezuela_bbox": {
+    "lat_min": 0.6,
+    "lat_max": 12.2,
+    "lon_min": -73.4,
+    "lon_max": -59.8
+  }
+}
