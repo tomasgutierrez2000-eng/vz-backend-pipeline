@@ -284,7 +284,7 @@ def ig():
 
 @ig.group("discover")
 def ig_discover():
-    """Discover businesses via Instagram location tags or competitor followers."""
+    """Discover businesses via Instagram hashtags, locations, or competitor followers."""
     pass
 
 
@@ -332,6 +332,28 @@ def ig_discover_competitors(dry_run):
 
     orch = ScrapingOrchestrator(config)
     result = orch.run_scrape(InstagramCompetitorFollowerActor, [], [])
+    console.print(f"[green]Inserted:[/] {result['inserted']}  [yellow]Merged:[/] {result['merged']}")
+
+
+@ig_discover.command("hashtags")
+@click.option("--dry-run", is_flag=True)
+def ig_discover_hashtags(dry_run):
+    """Scrape posts from tourism hashtags to find businesses."""
+    config = load_config()
+    from src.scraping.actors.instagram_hashtags import InstagramHashtagActor
+    from src.scraping.orchestrator import ScrapingOrchestrator
+
+    actor = InstagramHashtagActor(config)
+    queries = actor.build_queries([], [])
+
+    if dry_run:
+        console.print(f"[yellow]DRY RUN[/] — would scrape {len(queries)} hashtags")
+        for q in queries:
+            console.print(f"  {q.get('_hashtag', '?')}")
+        return
+
+    orch = ScrapingOrchestrator(config)
+    result = orch.run_scrape(InstagramHashtagActor, [], [])
     console.print(f"[green]Inserted:[/] {result['inserted']}  [yellow]Merged:[/] {result['merged']}")
 
 

@@ -65,11 +65,21 @@ class ScrapingOrchestrator:
                           run_id: str, session: Session) -> tuple[int, int]:
         """Normalize, dedup, and store items. Returns (inserted, merged)."""
         inserted = merged = 0
+        seen_dedupe_keys = set()
 
         parsed = actor_instance.parse_results(items)
         for raw in parsed:
             try:
                 normalized = normalize_record(raw)
+
+                # Skip if we've already seen this dedup_key in this batch
+                dk = normalized.get("dedupe_key")
+                if dk and dk in seen_dedupe_keys:
+                    log.debug(f"Skipping duplicate dedupe_key in batch: {dk}")
+                    continue
+                if dk:
+                    seen_dedupe_keys.add(dk)
+
                 existing_id, action = deduplicate(normalized, session)
 
                 raw_result = RawScrapeResult(

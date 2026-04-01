@@ -38,7 +38,7 @@ class InstagramLocationsActor(BaseActor):
                 "directUrls": [f"https://www.instagram.com/explore/locations/{location_id}/"],
                 "resultsType": "posts",
                 "resultsLimit": 200,
-                "searchType": "location",
+                "searchType": "place",
                 "searchLimit": 1,
                 "extendOutputFunction": "($) => { return {}; }",
                 "customMapFunction": "($) => { return $; }",
