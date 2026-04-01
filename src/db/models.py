@@ -121,6 +121,13 @@ class Business(Base):
     source_bookingcom = Column(Boolean, default=False)
     source_instagram = Column(Boolean, default=False)
 
+    # Instagram content profile (post history analysis)
+    ig_content_profile = Column(JSON, nullable=True)
+    ig_avg_engagement_rate = Column(Float, nullable=True)
+    ig_posting_frequency = Column(Float, nullable=True)  # posts per week
+    ig_content_themes = Column(JSON, nullable=True)  # list of theme strings
+    ig_discovered_via = Column(String(50), nullable=True)  # 'hashtag', 'location', 'competitor_follower', 'google_maps'
+
     # Scoring
     score = Column(Integer, default=0)
     tier = Column(Enum(BusinessTier))
@@ -281,3 +288,23 @@ class ListingDraft(Base):
     draft_json = Column(JSON)
 
     business = relationship("Business", back_populates="listing_drafts")
+
+
+class InstagramDMQueue(Base):
+    __tablename__ = "instagram_dm_queue"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    business_id = Column(String(36), ForeignKey("businesses.id"), nullable=False)
+    ig_handle = Column(String(100), nullable=False)
+    message_text = Column(Text, nullable=False)
+    status = Column(String(20), default="pending")  # pending, sent, delivered, responded, failed
+    generated_at = Column(DateTime, default=datetime.utcnow)
+    sent_at = Column(DateTime, nullable=True)
+    responded_at = Column(DateTime, nullable=True)
+    response_text = Column(Text, nullable=True)
+    response_classification = Column(String(50), nullable=True)
+    send_method = Column(String(20), default="manual")  # manual, meta_api, apify
+    error_message = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    business = relationship("Business", foreign_keys=[business_id])

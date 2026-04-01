@@ -137,6 +137,50 @@ outreach_sequence:
     - { day_offset: 16, channel: "whatsapp", touchpoint: "final_nudge", variant: "whatsapp_followup_1" }
     - { day_offset: 21, channel: "email", touchpoint: "sequence_close", variant: "email" }
 
+instagram:
+  competitor_accounts:
+    - "venezuelatuya"
+    - "turismovenezuela"
+    - "visitvenezuela"
+    - "losroquesvenezuela"
+    - "meridavenezuela"
+    - "islamargaritave"
+    - "caborojovenezuela"
+    - "venezuelaestuya"
+    - "turismovenezolano"
+    - "descubrevenezuela"
+
+  location_ids:
+    losroques: "213281698"
+    merida: "213490064"
+    margarita: "213281710"
+    canaima: "426937040"
+    choroni: "328975047"
+    caracas: "213281698"
+    morrocoy: "326773340"
+
+  dm_settings:
+    max_per_day: 20
+    cooldown_days: 30
+    min_followers_to_dm: 100
+    preferred_hours: [9, 10, 11, 14, 15, 16]  # Local VZ time
+
+  business_keywords:
+    - posada
+    - hotel
+    - hospedaje
+    - alojamiento
+    - "casa vacacional"
+    - tours
+    - restaurante
+    - transfer
+    - buceo
+    - diving
+    - kitesurf
+    - parapente
+    - excursion
+    - camping
+
 apify:
   max_concurrent_actors: 1
   poll_interval_seconds: 30
@@ -146,5 +190,7 @@ apify:
     tripadvisor: "maxcopell/tripadvisor"
     booking: "dtrungtin/booking-scraper"
     instagram_hashtag: "apify/instagram-hashtag-scraper"
+    instagram_scraper: "apify/instagram-scraper"
+    instagram_post_scraper: "apify/instagram-post-scraper"
     whatsapp_checker: "watools/whatsapp-profile-checker"
     instagram_profile: "apify/instagram-profile-scraper"

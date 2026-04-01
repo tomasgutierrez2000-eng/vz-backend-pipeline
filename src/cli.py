@@ -276,5 +276,278 @@ def stats():
     console.print(table)
 
 
+@cli.group()
+def ig():
+    """Instagram discovery, enrichment, CRM, and DM outreach."""
+    pass
+
+
+@ig.group("discover")
+def ig_discover():
+    """Discover businesses via Instagram location tags or competitor followers."""
+    pass
+
+
+@ig_discover.command("locations")
+@click.option("--region", default=None, help="Region key to scrape (e.g. losroques). Default: all.")
+@click.option("--dry-run", is_flag=True)
+def ig_discover_locations(region, dry_run):
+    """Scrape location-tagged posts to find businesses."""
+    config = load_config()
+    from src.scraping.actors.instagram_locations import InstagramLocationsActor
+    from src.scraping.orchestrator import ScrapingOrchestrator
+
+    actor = InstagramLocationsActor(config)
+    location_ids = config.get("instagram", {}).get("location_ids", {})
+    regions = [region] if region else list(location_ids.keys())
+    queries = actor.build_queries(regions, [])
+
+    if dry_run:
+        console.print(f"[yellow]DRY RUN[/] — would run {len(queries)} location queries")
+        for q in queries:
+            console.print(f"  {q.get('_region', '?')}: {q['directUrls'][0]}")
+        return
+
+    orch = ScrapingOrchestrator(config)
+    result = orch.run_scrape(InstagramLocationsActor, regions, [])
+    console.print(f"[green]Inserted:[/] {result['inserted']}  [yellow]Merged:[/] {result['merged']}")
+
+
+@ig_discover.command("competitors")
+@click.option("--dry-run", is_flag=True)
+def ig_discover_competitors(dry_run):
+    """Scrape followers of tourism accounts to find businesses."""
+    config = load_config()
+    from src.scraping.actors.instagram_locations import InstagramCompetitorFollowerActor
+    from src.scraping.orchestrator import ScrapingOrchestrator
+
+    actor = InstagramCompetitorFollowerActor(config)
+    queries = actor.build_queries([], [])
+
+    if dry_run:
+        console.print(f"[yellow]DRY RUN[/] — would scrape {len(queries)} competitor accounts")
+        for q in queries:
+            console.print(f"  {q.get('_competitor_account', '?')}")
+        return
+
+    orch = ScrapingOrchestrator(config)
+    result = orch.run_scrape(InstagramCompetitorFollowerActor, [], [])
+    console.print(f"[green]Inserted:[/] {result['inserted']}  [yellow]Merged:[/] {result['merged']}")
+
+
+@ig.command("enrich")
+@click.option("--limit", default=50, show_default=True, help="Max businesses to enrich.")
+def ig_enrich(limit):
+    """Scrape post history for top businesses with IG handles."""
+    config = load_config()
+    from src.db.connection import get_session
+    from src.db.models import Business
+    from src.scraping.actors.instagram_posts import InstagramPostsActor
+    from src.scraping.orchestrator import ScrapingOrchestrator
+
+    with get_session() as session:
+        businesses = (
+            session.query(Business)
+            .filter(Business.ig_handle.isnot(None), Business.is_active == True)
+            .order_by(Business.score.desc())
+            .limit(limit)
+            .all()
+        )
+        handles = [b.ig_handle for b in businesses]
+
+    if not handles:
+        console.print("[yellow]No businesses with IG handles found.[/]")
+        return
+
+    console.print(f"[cyan]Enriching post history for {len(handles)} accounts…[/]")
+    actor = InstagramPostsActor(config)
+    queries = actor.build_queries(handles)
+
+    orch = ScrapingOrchestrator(config)
+    enriched = 0
+    for query in queries:
+        try:
+            items = orch.run_actor(actor.actor_id, query)
+            parsed = actor.parse_results(items)
+            with get_session() as session:
+                for record in parsed:
+                    normalized = actor.normalize_record(record)
+                    biz = session.query(Business).filter_by(ig_handle=normalized["ig_handle"]).first()
+                    if biz:
+                        biz.ig_content_profile = normalized.get("ig_content_profile")
+                        biz.ig_avg_engagement_rate = normalized.get("ig_avg_engagement_rate")
+                        biz.ig_posting_frequency = normalized.get("ig_posting_frequency")
+                        biz.ig_content_themes = normalized.get("ig_content_themes")
+                        enriched += 1
+                session.commit()
+        except Exception as exc:
+            console.print(f"[red]Error:[/] {exc}")
+
+    console.print(f"[green]Enriched {enriched} accounts with post history.[/]")
+
+
+@ig.command("crm")
+@click.option("--export", type=click.Choice(["csv"]), default=None)
+def ig_crm(export):
+    """Show all discovered IG accounts in the CRM."""
+    from src.db.connection import get_session
+    from src.db.models import Business
+
+    with get_session() as session:
+        businesses = (
+            session.query(Business)
+            .filter(Business.ig_handle.isnot(None), Business.is_active == True)
+            .order_by(Business.score.desc())
+            .all()
+        )
+
+        if export == "csv":
+            import csv
+            import sys
+            writer = csv.writer(sys.stdout)
+            writer.writerow([
+                "handle", "name", "region", "city", "business_type",
+                "followers", "post_count", "last_active", "tier", "score",
+                "outreach_status", "discovered_via", "avg_engagement",
+            ])
+            for biz in businesses:
+                writer.writerow([
+                    biz.ig_handle, biz.name, biz.region, biz.city, biz.business_type,
+                    biz.ig_followers, biz.ig_post_count,
+                    biz.ig_last_post_at.strftime("%Y-%m-%d") if biz.ig_last_post_at else "",
+                    biz.tier.value if biz.tier else "",
+                    biz.score,
+                    biz.outreach_status.value if biz.outreach_status else "",
+                    biz.ig_discovered_via or "",
+                    biz.ig_avg_engagement_rate or "",
+                ])
+            return
+
+        table = Table(title=f"Instagram CRM — {len(businesses)} accounts")
+        table.add_column("Handle", style="cyan")
+        table.add_column("Name", style="bold", max_width=28)
+        table.add_column("Region", style="dim")
+        table.add_column("Type", style="dim")
+        table.add_column("Followers", justify="right")
+        table.add_column("Posts", justify="right")
+        table.add_column("Last Active", style="dim")
+        table.add_column("Tier", style="yellow", width=5)
+        table.add_column("Score", justify="right")
+        table.add_column("Outreach", style="green")
+        table.add_column("Via", style="dim")
+
+        for biz in businesses:
+            last_active = (
+                biz.ig_last_post_at.strftime("%Y-%m-%d") if biz.ig_last_post_at else "—"
+            )
+            table.add_row(
+                f"@{biz.ig_handle}",
+                biz.name[:28],
+                biz.region or "—",
+                biz.business_type or "—",
+                str(biz.ig_followers or "—"),
+                str(biz.ig_post_count or "—"),
+                last_active,
+                biz.tier.value if biz.tier else "—",
+                str(biz.score or 0),
+                biz.outreach_status.value if biz.outreach_status else "—",
+                biz.ig_discovered_via or "—",
+            )
+
+    console.print(table)
+
+
+@ig.group("dm")
+def ig_dm():
+    """Instagram DM outreach queue management."""
+    pass
+
+
+@ig_dm.command("queue")
+@click.option("--tier", type=click.Choice(["A", "B", "C", "all"]), default="A")
+@click.option("--region", default=None, help="Filter by region key.")
+@click.option("--limit", default=50, show_default=True)
+def ig_dm_queue(tier, region, limit):
+    """Generate personalized DMs for eligible businesses."""
+    config = load_config()
+    from src.db.connection import get_session
+    from src.outreach.instagram_dm import InstagramDMManager
+
+    manager = InstagramDMManager(config)
+    with get_session() as session:
+        count = manager.queue_dms(session, tier=tier, region=region, limit=limit)
+    console.print(f"[green]Queued {count} DMs.[/]")
+
+
+@ig_dm.command("show")
+@click.option("--status", default="pending", show_default=True)
+def ig_dm_show(status):
+    """Show the DM queue."""
+    config = load_config()
+    from src.db.connection import get_session
+    from src.outreach.instagram_dm import InstagramDMManager
+
+    manager = InstagramDMManager(config)
+    with get_session() as session:
+        manager.show_queue(session, status=status)
+
+
+@ig_dm.command("send")
+@click.option("--business-id", default=None, help="Send DM for a specific business.")
+@click.option("--next", "send_next", is_flag=True, help="Send the next pending DM.")
+def ig_dm_send(business_id, send_next):
+    """Process a single DM (opens profile, copies text to clipboard)."""
+    config = load_config()
+    from src.db.connection import get_session
+    from src.outreach.instagram_dm import InstagramDMManager
+
+    manager = InstagramDMManager(config)
+    with get_session() as session:
+        if business_id:
+            manager.process_manual(session, business_id)
+        elif send_next:
+            manager.process_next(session)
+        else:
+            console.print("[yellow]Provide --business-id or --next[/]")
+
+
+@ig_dm.command("batch")
+@click.option("--limit", default=20, show_default=True)
+def ig_dm_batch(limit):
+    """Process up to N DMs in sequence with pauses between each."""
+    config = load_config()
+    from src.db.connection import get_session
+    from src.outreach.instagram_dm import InstagramDMManager
+
+    manager = InstagramDMManager(config)
+    with get_session() as session:
+        processed = manager.process_batch(session, limit=limit)
+    console.print(f"[green]Processed {processed} DMs.[/]")
+
+
+@ig_dm.command("status")
+def ig_dm_status():
+    """Show DM outreach stats."""
+    config = load_config()
+    from src.db.connection import get_session
+    from src.outreach.instagram_dm import InstagramDMManager
+
+    manager = InstagramDMManager(config)
+    with get_session() as session:
+        stats = manager.dm_status(session)
+
+    table = Table(title="Instagram DM Outreach Stats")
+    table.add_column("Metric", style="cyan")
+    table.add_column("Value", style="green", justify="right")
+    table.add_row("Total in queue", str(stats["total"]))
+    table.add_row("Pending", str(stats["pending"]))
+    table.add_row("Sent", str(stats["sent"]))
+    table.add_row("Delivered", str(stats["delivered"]))
+    table.add_row("Responded", str(stats["responded"]))
+    table.add_row("Failed", str(stats["failed"]))
+    table.add_row("Conversion rate", f"{stats['conversion_rate']}%")
+    console.print(table)
+
+
 if __name__ == "__main__":
     cli()
