@@ -1,6 +1,8 @@
 import hashlib
+import json
 import re
 import unicodedata
+from pathlib import Path
 from typing import Optional
 
 import phonenumbers
@@ -9,6 +11,67 @@ from unidecode import unidecode
 # Venezuela bounding box
 VZ_LAT_MIN, VZ_LAT_MAX = 0.6, 12.5
 VZ_LON_MIN, VZ_LON_MAX = -73.4, -59.8
+
+_DATA_DIR = Path(__file__).parent.parent.parent / "data"
+_regions_cache: Optional[dict] = None
+_geonames_cache: Optional[dict] = None
+
+
+def _load_regions() -> dict:
+    global _regions_cache
+    if _regions_cache is None:
+        try:
+            with open(_DATA_DIR / "venezuela_regions.json") as f:
+                _regions_cache = json.load(f)["regions"]
+        except Exception:
+            _regions_cache = {}
+    return _regions_cache
+
+
+def _load_geonames() -> dict:
+    """Returns {normalized_city_name: region_key}."""
+    global _geonames_cache
+    if _geonames_cache is None:
+        try:
+            with open(_DATA_DIR / "venezuela_geonames.json") as f:
+                cities = json.load(f)["cities"]
+            _geonames_cache = {c["normalized"]: c["region"] for c in cities}
+        except Exception:
+            _geonames_cache = {}
+    return _geonames_cache
+
+
+def assign_region(lat: Optional[float], lon: Optional[float],
+                  city: Optional[str] = None,
+                  address: Optional[str] = None) -> Optional[str]:
+    """Return a Venezuelan region key, or None if undetermined."""
+    # 1. Coordinate bounding-box lookup (most reliable)
+    if lat is not None and lon is not None:
+        try:
+            lat_f, lon_f = float(lat), float(lon)
+            for region_key, bbox in _load_regions().items():
+                if (bbox["lat_min"] <= lat_f <= bbox["lat_max"] and
+                        bbox["lon_min"] <= lon_f <= bbox["lon_max"]):
+                    return region_key
+        except (TypeError, ValueError):
+            pass
+
+    # 2. City name lookup
+    geonames = _load_geonames()
+    if city:
+        city_norm = unidecode(city.lower().strip())
+        if city_norm in geonames:
+            return geonames[city_norm]
+
+    # 3. Scan address for known city names
+    if address:
+        addr_norm = unidecode(address.lower())
+        for city_norm, region_key in geonames.items():
+            # Only match multi-char city names to avoid false positives
+            if len(city_norm) >= 4 and city_norm in addr_norm:
+                return region_key
+
+    return None
 
 IG_HANDLE_RE = re.compile(r"(?:instagram\.com/|@)([A-Za-z0-9_.]+)")
 PHONE_CLEANUP_RE = re.compile(r"[^\d+]")
@@ -108,4 +171,5 @@ def normalize_record(record: dict) -> dict:
         "ig_handle": ig_handle,
         "business_type": classify_business_type(name, record.get("category")),
         "dedupe_key": build_dedupe_key(name, lat, lon, phone),
+        "region": assign_region(lat, lon, record.get("city"), record.get("address")),
     }
