@@ -182,11 +182,11 @@ instagram:
     - camping
 
 apify:
-  max_concurrent_actors: 1
+  max_concurrent_actors: 3
   poll_interval_seconds: 30
   max_retries: 2
   actors:
-    google_maps: "apify/google-maps-scraper"
+    google_maps: "compass/crawler-google-places"
     tripadvisor: "maxcopell/tripadvisor"
     booking: "dtrungtin/booking-scraper"
     instagram_hashtag: "apify/instagram-hashtag-scraper"
